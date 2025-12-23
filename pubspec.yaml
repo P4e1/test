@@ -1,0 +1,53 @@
+name: lux_auto_app
+description: Приложение для автосервиса, автомойки и автосалона
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State Management
+  provider: ^6.1.1
+
+  # Networking
+  dio: ^5.7.0
+  json_annotation: ^4.9.0
+  pretty_dio_logger: ^1.3.1
+
+  # Local Storage & Caching
+  shared_preferences: ^2.2.2
+  flutter_secure_storage: ^9.0.0
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  
+  # UI & Images
+  cached_network_image: ^3.3.0
+  flutter_svg: ^2.0.9
+  
+  # Utils
+  intl: ^0.20.2
+  equatable: ^2.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  
+  # Code Generation (только для JSON)
+  build_runner: ^2.4.7
+  json_serializable: ^6.8.0
+  hive_generator: ^2.0.1
+
+flutter:
+  uses-material-design: true
+
+  # Добавьте свои assets
+  # assets:
+  #   - assets/images/
+  #   - assets/icons/
