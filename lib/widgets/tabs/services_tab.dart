@@ -39,9 +39,9 @@ class ServicesTab extends StatelessWidget {
   Widget _buildHeader() {
     return Container(
       height: 160,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.uiBlack,
-        borderRadius: const BorderRadius.only(
+        borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
         ),

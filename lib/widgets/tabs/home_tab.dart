@@ -33,7 +33,7 @@ class HomeTab extends StatelessWidget {
               ),
               const SizedBox(height: 32),
               // Быстрые действия
-              Text(
+              const Text(
                 'Быстрые действия',
                 style: AppTextStyles.ralewaySemiBold18,
               ),
@@ -70,7 +70,7 @@ class HomeTab extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  const Text(
                     'Последние заказы',
                     style: AppTextStyles.ralewaySemiBold18,
                   ),
@@ -184,7 +184,7 @@ class HomeTab extends StatelessWidget {
       child: Container(
         height: 100,
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: const Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
@@ -192,7 +192,7 @@ class HomeTab extends StatelessWidget {
               size: 32,
               color: AppColors.uiDarkGray,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(
               'У вас пока нет заказов',
               style: TextStyle(

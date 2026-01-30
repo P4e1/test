@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../data/requests/register_request.dart';
@@ -277,7 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 16),
                   _buildDateField(),
                   const SizedBox(height: 24),
-                  Text(
+                  const Text(
                     'Выберите марку и модель вашего автомобиля',
                     style: AppTextStyles.manropeMedium16Black,
                   ),
@@ -294,7 +292,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: Icons.edit,
                   ),
                   const SizedBox(height: 24),
-                  Text(
+                  const Text(
                     'Введите ГРЗ',
                     style: AppTextStyles.manropeMedium16Black,
                   ),
@@ -320,9 +318,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildHeader() {
     return Container(
       height: 153,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.uiBlack,
-        borderRadius: const BorderRadius.only(
+        borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
         ),
@@ -357,7 +355,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildTitle() {
     return Row(
       children: [
-        Expanded(
+        const Expanded(
           child: Text(
             'Регистрация\nв системе',
             style: AppTextStyles.ralewaySemiBold32,
@@ -499,7 +497,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         child: _isLoading
             ? const CircularProgressIndicator(color: Colors.white)
-            : Text(
+            : const Text(
                 'ЗАРЕГИСТРИРОВАТЬСЯ',
                 style: AppTextStyles.buttonText,
               ),

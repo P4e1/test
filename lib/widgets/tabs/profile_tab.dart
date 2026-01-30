@@ -70,9 +70,9 @@ class _ProfileTabState extends State<ProfileTab> {
   Widget _buildHeader() {
     return Container(
       height: 220,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.uiBlack,
-        borderRadius: const BorderRadius.only(
+        borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
         ),
@@ -113,7 +113,7 @@ class _ProfileTabState extends State<ProfileTab> {
               // Аватар и имя
               Row(
                 children: [
-                  CircleAvatar(
+                  const CircleAvatar(
                     radius: 32,
                     backgroundColor: AppColors.white,
                     child: Icon(
@@ -127,7 +127,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Личный кабинет',
                           style: TextStyle(
                             color: AppColors.uiGray,

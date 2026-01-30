@@ -128,12 +128,12 @@ class AuthProvider extends ChangeNotifier {
 
   void _setLoading(bool value) {
     _isLoading = value;
-    notifyListeners();
+    Future.microtask(() => notifyListeners());
   }
 
   void _setError(String message) {
     _error = message;
-    notifyListeners();
+    Future.microtask(() => notifyListeners());
   }
 
   void _clearError() {

@@ -7,11 +7,11 @@ class SupportTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return const Scaffold(
       backgroundColor: AppColors.backgroundGray,
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -20,8 +20,8 @@ class SupportTab extends StatelessWidget {
                 size: 80,
                 color: AppColors.uiOrange,
               ),
-              const SizedBox(height: 16),
-              const Text(
+              SizedBox(height: 16),
+              Text(
                 'Поддержка',
                 style: TextStyle(
                   fontSize: 24,
@@ -29,7 +29,7 @@ class SupportTab extends StatelessWidget {
                   color: AppColors.uiBlack,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 'Раздел находится в разработке.\nМы сообщим, когда он станет доступен!',
                 textAlign: TextAlign.center,

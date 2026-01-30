@@ -221,7 +221,7 @@ class _AuthScreenState extends State<AuthScreen> {
         width: 342,
         height: 32,
         color: Colors.transparent,
-        child: Center(
+        child: const Center(
           child: Text(
             'LUX AUTO',
             style: TextStyle(
@@ -284,7 +284,7 @@ class _AuthScreenState extends State<AuthScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Row(
         children: [
-          Text(
+          const Text(
             '+7',
             style: AppTextStyles.manropeMedium16Black,
           ),
@@ -300,7 +300,7 @@ class _AuthScreenState extends State<AuthScreen> {
               controller: _phoneController,
               keyboardType: TextInputType.phone,
               style: AppTextStyles.manropeMedium16Black,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: '(000) 000-00-00',
                 hintStyle: AppTextStyles.hintText,
                 border: InputBorder.none,
@@ -397,7 +397,7 @@ class _AuthScreenState extends State<AuthScreen> {
             },
           ),
           const SizedBox(width: 8),
-          Expanded(
+          const Expanded(
             child: Text(
               'Подтверждаю подписание согласия на обработку персональных данных и получение рекламы. С условиями обработки персональных данных и получения рекламы, изложенными в приложении Люкс-Авто, ознакомлен и согласен',
               style: AppTextStyles.manropeMedium14,
