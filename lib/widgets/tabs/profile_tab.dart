@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../providers/auth_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../providers/cars_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
-import '../../data/responses/get_user_response.dart';
+import '../../data/models/car_model.dart';
+import '../../data/requests/create_car_request.dart';
 
-/// Вкладка "Профиль" - аналог ProfileFragment.kt
+/// Вкладка "Профиль" с встроенным функционалом автомобилей
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
 
@@ -14,60 +17,57 @@ class ProfileTab extends StatefulWidget {
 }
 
 class _ProfileTabState extends State<ProfileTab> {
-  GetUserResponse? _userData;
-  bool _isLoading = true;
-
+  // Состояния view
+  ProfileView _currentView = ProfileView.menu;
+  Car? _selectedCar; // Для редактирования
+  
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      userProvider.loadUserProfile();
+    });
   }
 
-  Future<void> _loadUserData() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final user = await authProvider.getUserProfile();
+  void _navigateToView(ProfileView view, {Car? car}) {
+    setState(() {
+      _currentView = view;
+      _selectedCar = car;
+    });
+  }
 
-    if (mounted) {
-      setState(() {
-        _userData = user;
-        _isLoading = false;
-      });
-    }
+  void _navigateBack() {
+    setState(() {
+      if (_currentView == ProfileView.carForm) {
+        _currentView = ProfileView.carsList;
+        _selectedCar = null;
+      } else if (_currentView == ProfileView.carsList) {
+        _currentView = ProfileView.menu;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundGray,
-      body: Column(
-        children: [
-          _buildHeader(),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Личный кабинет',
-                          style: AppTextStyles.ralewaySemiBold24.copyWith(
-                            color: AppColors.uiBlack,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _buildMenu(),
-                      ],
-                    ),
-                  ),
+    return Consumer<UserProvider>(
+      builder: (context, userProvider, child) {
+        return Scaffold(
+          backgroundColor: AppColors.backgroundGray,
+          body: Column(
+            children: [
+              _buildHeader(userProvider),
+              Expanded(
+                child: _buildCurrentView(userProvider),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(UserProvider userProvider) {
     return Container(
       height: 220,
       decoration: const BoxDecoration(
@@ -82,12 +82,13 @@ class _ProfileTabState extends State<ProfileTab> {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              // Верхняя строка с иконками
               Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () {},
+                    onPressed: _currentView != ProfileView.menu 
+                        ? _navigateBack 
+                        : null,
                   ),
                   const Spacer(),
                   const Text(
@@ -110,17 +111,12 @@ class _ProfileTabState extends State<ProfileTab> {
                 ],
               ),
               const SizedBox(height: 24),
-              // Аватар и имя
               Row(
                 children: [
                   const CircleAvatar(
                     radius: 32,
                     backgroundColor: AppColors.white,
-                    child: Icon(
-                      Icons.person,
-                      size: 32,
-                      color: AppColors.uiBlack,
-                    ),
+                    child: Icon(Icons.person, size: 32, color: AppColors.uiBlack),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -129,14 +125,11 @@ class _ProfileTabState extends State<ProfileTab> {
                       children: [
                         const Text(
                           'Личный кабинет',
-                          style: TextStyle(
-                            color: AppColors.uiGray,
-                            fontSize: 16,
-                          ),
+                          style: TextStyle(color: AppColors.uiGray, fontSize: 16),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _userData?.fullName ?? 'Загрузка...',
+                          userProvider.user?.fullName ?? 'Загрузка...',
                           style: AppTextStyles.ralewaySemiBold28.copyWith(
                             color: Colors.white,
                             fontSize: 24,
@@ -154,6 +147,52 @@ class _ProfileTabState extends State<ProfileTab> {
     );
   }
 
+  Widget _buildCurrentView(UserProvider userProvider) {
+    if (userProvider.isLoading && userProvider.user == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (userProvider.error != null && userProvider.user == null) {
+      return _buildError(userProvider);
+    }
+
+    switch (_currentView) {
+      case ProfileView.menu:
+        return _buildMenuView();
+      case ProfileView.carsList:
+        return _buildCarsListView();
+      case ProfileView.carForm:
+        return _buildCarFormView();
+    }
+  }
+
+  // ============ МЕНЮ ПРОФИЛЯ ============
+  Widget _buildMenuView() {
+    return RefreshIndicator(
+      onRefresh: () {
+        final userProvider = Provider.of<UserProvider>(context, listen: false);
+        return userProvider.loadUserProfile(forceRefresh: true);
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Личный кабинет',
+              style: AppTextStyles.ralewaySemiBold24.copyWith(
+                color: AppColors.uiBlack,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildMenu(),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMenu() {
     return Container(
       decoration: BoxDecoration(
@@ -162,23 +201,31 @@ class _ProfileTabState extends State<ProfileTab> {
       ),
       child: Column(
         children: [
-          _buildMenuItem(Icons.folder, 'Мои обращения\nи записи'),
+          _buildMenuItem(Icons.folder, 'Мои обращения\nи записи', onTap: () {}),
           _buildDivider(),
-          _buildMenuItem(Icons.directions_car, 'Мои автомобили'),
+          _buildMenuItem(
+            Icons.directions_car,
+            'Мои автомобили',
+            onTap: () {
+              final carsProvider = Provider.of<CarsProvider>(context, listen: false);
+              carsProvider.loadCars();
+              _navigateToView(ProfileView.carsList);
+            },
+          ),
           _buildDivider(),
-          _buildMenuItem(Icons.description, 'Мои документы'),
+          _buildMenuItem(Icons.description, 'Мои документы', onTap: () {}),
           _buildDivider(),
-          _buildMenuItem(Icons.support_agent, 'Чат с поддержкой'),
+          _buildMenuItem(Icons.support_agent, 'Чат с поддержкой', onTap: () {}),
           _buildDivider(),
-          _buildMenuItem(Icons.map, 'Карта проезда'),
+          _buildMenuItem(Icons.map, 'Карта проезда', onTap: () {}),
         ],
       ),
     );
   }
 
-  Widget _buildMenuItem(IconData icon, String title) {
+  Widget _buildMenuItem(IconData icon, String title, {VoidCallback? onTap}) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       child: Container(
         height: 64,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -187,10 +234,7 @@ class _ProfileTabState extends State<ProfileTab> {
             Icon(icon, color: AppColors.uiDarkGray),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                title,
-                style: AppTextStyles.ralewaySemiBold18,
-              ),
+              child: Text(title, style: AppTextStyles.ralewaySemiBold18),
             ),
             Icon(Icons.arrow_forward_ios, color: Colors.grey[400], size: 20),
           ],
@@ -200,9 +244,537 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Widget _buildDivider() {
+    return Container(height: 10, color: AppColors.backgroundGray);
+  }
+
+  // ============ СПИСОК АВТОМОБИЛЕЙ ============
+  Widget _buildCarsListView() {
+    return Consumer<CarsProvider>(
+      builder: (context, carsProvider, child) {
+        if (carsProvider.isLoading && !carsProvider.hasCars) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        return RefreshIndicator(
+          onRefresh: () => carsProvider.loadCars(forceRefresh: true),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Мои автомобили',
+                  style: AppTextStyles.ralewaySemiBold24.copyWith(
+                    color: AppColors.uiBlack,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                
+                if (carsProvider.hasCars)
+                  ...carsProvider.cars.map((car) => _buildCarCard(car)),
+                
+                if (!carsProvider.hasCars) _buildEmptyState(),
+                
+                const SizedBox(height: 16),
+                _buildAddCarButton(),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCarCard(Car car) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        onTap: () => _navigateToView(ProfileView.carForm, car: car),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundGray,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: _buildPhotoPlaceholder(),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${car.brand} ${car.model}',
+                      style: AppTextStyles.ralewaySemiBold18,
+                    ),
+                    const SizedBox(height: 4),
+                    if (car.vin != null)
+                      Text(
+                        'VIN: ${car.vin}',
+                        style: AppTextStyles.manropeMedium14.copyWith(
+                          color: AppColors.uiDarkGray,
+                        ),
+                      ),
+                    Text(
+                      'ГРЗ: ${car.licensePlate}',
+                      style: AppTextStyles.manropeMedium14.copyWith(
+                        color: AppColors.uiDarkGray,
+                      ),
+                    ),
+                    Text(
+                      'без фото',
+                      style: AppTextStyles.manropeMedium14.copyWith(
+                        color: AppColors.uiOrange,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_ios, color: Colors.grey[400], size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhotoPlaceholder() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.directions_car, size: 40, color: Colors.grey[400]),
+          const SizedBox(height: 4),
+          Text('Без фото', style: TextStyle(fontSize: 10, color: Colors.grey[400])),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        height: 150,
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.directions_car_outlined, size: 48, color: Colors.grey[400]),
+            const SizedBox(height: 12),
+            Text(
+              'У вас пока нет автомобилей',
+              style: AppTextStyles.manropeMedium16.copyWith(color: AppColors.uiDarkGray),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddCarButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 72,
+      child: ElevatedButton.icon(
+        onPressed: () => _navigateToView(ProfileView.carForm),
+        icon: const Icon(Icons.add, size: 28),
+        label: const Text('ДОБАВИТЬ АВТОМОБИЛЬ', style: AppTextStyles.buttonText),
+      ),
+    );
+  }
+
+  // ============ ФОРМА АВТОМОБИЛЯ ============
+  Widget _buildCarFormView() {
+    return _CarForm(
+      car: _selectedCar,
+      onSaved: () {
+        final carsProvider = Provider.of<CarsProvider>(context, listen: false);
+        carsProvider.loadCars(forceRefresh: true);
+        _navigateToView(ProfileView.carsList);
+      },
+    );
+  }
+
+  Widget _buildError(UserProvider userProvider) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 64, color: AppColors.uiOrange),
+          const SizedBox(height: 16),
+          Text(userProvider.error ?? 'Ошибка', style: AppTextStyles.manropeMedium16),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: () => userProvider.loadUserProfile(forceRefresh: true),
+            child: const Text('Повторить'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============ ENUM ДЛЯ СОСТОЯНИЙ ============
+enum ProfileView {
+  menu,      // Главное меню профиля
+  carsList,  // Список автомобилей
+  carForm,   // Форма добавления/редактирования
+}
+
+// ============ ФОРМА АВТОМОБИЛЯ (ВИДЖЕТ) ============
+class _CarForm extends StatefulWidget {
+  final Car? car;
+  final VoidCallback onSaved;
+
+  const _CarForm({this.car, required this.onSaved});
+
+  @override
+  State<_CarForm> createState() => _CarFormState();
+}
+
+class _CarFormState extends State<_CarForm> {
+  final _formKey = GlobalKey<FormState>();
+  late TextEditingController _licensePlateController;
+  late TextEditingController _vinCodeController;
+  late TextEditingController _mileageController;
+  
+  String? _selectedBrand;
+  String? _selectedModel;
+  int? _selectedYear;
+  String? _selectedEngine;
+  bool _isLoading = false;
+
+  final List<String> _brands = [
+    'Toyota', 'Mercedes-Benz', 'BMW', 'Audi', 'Volkswagen',
+    'Hyundai', 'Kia', 'Nissan', 'Honda', 'Mazda',
+    'Lada', 'UAZ', 'Renault', 'Skoda', 'Volvo',
+    'Ford', 'Chevrolet', 'Mitsubishi', 'Subaru', 'Lexus',
+    'Другое'
+  ];
+  
+  final List<String> _models = [
+    // Toyota
+    'Camry', 'Corolla', 'RAV4', 'Land Cruiser', 'Highlander',
+    // Mercedes
+    'E-Class', 'S-Class', 'GLE', 'GLC', 'C-Class',
+    // BMW
+    '3 Series', '5 Series', 'X5', 'X3', 'X1',
+    // Audi
+    'A4', 'A6', 'Q5', 'Q7', 'Q3',
+    // VW
+    'Polo', 'Tiguan', 'Passat', 'Golf',
+    // Hyundai
+    'Solaris', 'Creta', 'Tucson', 'Santa Fe',
+    // Kia
+    'Rio', 'Sportage', 'Sorento', 'Cerato',
+    // Skoda
+    'Octavia', 'Rapid', 'Kodiaq', 'Superb',
+    // Другие
+    'Другое'
+  ];
+  
+  final List<String> _engines = [
+    '1.6 MT', '1.6 AT', '2.0 MT', '2.0 AT',
+    '2.5 AT', '3.0 AT', '3.5 AT',
+    'Diesel 2.0', 'Diesel 2.5', 'Diesel 3.0',
+    'Hybrid 2.0', 'Electric'
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _licensePlateController = TextEditingController(text: widget.car?.licensePlate ?? '');
+    _vinCodeController = TextEditingController(text: widget.car?.vin ?? '');
+    _mileageController = TextEditingController(
+      text: widget.car?.mileage?.toString() ?? '',
+    );
+    
+    _selectedBrand = widget.car?.brand;
+    _selectedModel = widget.car?.model;
+    _selectedYear = widget.car?.year;
+    _selectedEngine = widget.car?.engine;
+  }
+
+  @override
+  void dispose() {
+    _licensePlateController.dispose();
+    _vinCodeController.dispose();
+    _mileageController.dispose();
+    super.dispose();
+  }
+
+  bool get _isEditing => widget.car != null;
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    
+    if (_selectedBrand == null || _selectedModel == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Выберите марку и модель'),
+          backgroundColor: AppColors.uiOrange,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final carsProvider = Provider.of<CarsProvider>(context, listen: false);
+    final request = CreateCarRequest(
+      brand: _selectedBrand!,
+      model: _selectedModel!,
+      licensePlate: _licensePlateController.text.trim(),
+      vin: _vinCodeController.text.trim().isNotEmpty 
+          ? _vinCodeController.text.trim() 
+          : null,
+      year: _selectedYear,
+      engine: _selectedEngine,
+      mileage: _mileageController.text.isNotEmpty 
+          ? int.tryParse(_mileageController.text) 
+          : null,
+    );
+
+    bool success;
+    if (_isEditing) {
+      success = await carsProvider.updateCar(widget.car!.id, request);
+    } else {
+      success = await carsProvider.createCar(request);
+    }
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_isEditing ? 'Изменения сохранены' : 'Автомобиль добавлен'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      widget.onSaved();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(carsProvider.error ?? 'Ошибка'),
+          backgroundColor: AppColors.uiOrange,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _isEditing ? 'Редактирование автомобиля' : 'Добавить автомобиль',
+              style: AppTextStyles.ralewaySemiBold24,
+            ),
+            const SizedBox(height: 24),
+            
+            _buildPhotoSection(),
+            const SizedBox(height: 24),
+            
+            Text('Основная информация', style: AppTextStyles.ralewaySemiBold18),
+            const SizedBox(height: 16),
+            
+            _buildTextField(
+              controller: _licensePlateController,
+              label: 'Гос. номер',
+              validator: (v) => v!.isEmpty ? 'Введите гос. номер' : null,
+            ),
+            const SizedBox(height: 16),
+            
+            _buildTextField(
+              controller: _vinCodeController,
+              label: 'VIN-код (опционально, 17 символов)',
+              maxLength: 17,
+              validator: (v) {
+                if (v != null && v.isNotEmpty) {
+                  if (v.length != 17) {
+                    return 'VIN должен содержать ровно 17 символов';
+                  }
+                  // Дополнительно: только латиница и цифры (без I, O, Q)
+                  if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(v.toUpperCase())) {
+                    return 'VIN должен содержать только латинские буквы и цифры';
+                  }
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 24),
+            
+            Text('Дополнительные данные', style: AppTextStyles.ralewaySemiBold18),
+            const SizedBox(height: 16),
+            
+            _buildDropdown('Марка', _selectedBrand, _brands, (v) => setState(() => _selectedBrand = v)),
+            const SizedBox(height: 16),
+            _buildDropdown('Модель', _selectedModel, _models, (v) => setState(() => _selectedModel = v)),
+            const SizedBox(height: 16),
+            _buildYearDropdown(),
+            const SizedBox(height: 16),
+            _buildDropdown('Двигатель (опционально)', _selectedEngine, _engines, (v) => setState(() => _selectedEngine = v)),
+            const SizedBox(height: 16),
+            
+            _buildTextField(
+              controller: _mileageController,
+              label: 'Пробег (км, опционально)',
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
+            const SizedBox(height: 24),
+            
+            _buildSaveButton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhotoSection() {
     return Container(
-      height: 10,
-      color: AppColors.backgroundGray,
+      width: double.infinity,
+      height: 200,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.directions_car, size: 80, color: Colors.grey[300]),
+          const SizedBox(height: 16),
+          _buildUploadButton(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUploadButton() {
+    return ElevatedButton.icon(
+      onPressed: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Функция загрузки фото будет доступна позже')),
+        );
+      },
+      icon: const Icon(Icons.camera_alt, size: 20),
+      label: const Text('Загрузить фото'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.uiOrange,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    String? Function(String?)? validator,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+    int? maxLength,
+  }) {
+    return TextFormField(
+      controller: controller,
+      validator: validator,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      maxLength: maxLength,
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: AppColors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        counterText: '',
+      ),
+    );
+  }
+
+  Widget _buildDropdown(
+    String label,
+    String? value,
+    List<String> items,
+    ValueChanged<String?> onChanged,
+  ) {
+    // ✅ БЕЗОПАСНАЯ ПРОВЕРКА: динамически добавляем текущее значение
+    final allItems = List<String>.from(items);
+    if (value != null && !allItems.contains(value)) {
+      allItems.insert(0, value); // Добавляем в начало списка
+    }
+    
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: DropdownButtonFormField<String>(
+        value: value,
+        decoration: InputDecoration(
+          labelText: label,
+          border: InputBorder.none,
+        ),
+        items: allItems.map((item) {
+          return DropdownMenuItem(
+            value: item,
+            child: Text(item),
+          );
+        }).toList(),
+        onChanged: onChanged,
+        isExpanded: true,
+      ),
+    );
+  }
+
+  Widget _buildYearDropdown() {
+    final years = List.generate(50, (i) => DateTime.now().year - i);
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: DropdownButtonFormField<int>(
+        value: _selectedYear,
+        decoration: const InputDecoration(labelText: 'Год (опционально)', border: InputBorder.none),
+        items: years.map((year) => DropdownMenuItem(value: year, child: Text('$year'))).toList(),
+        onChanged: (v) => setState(() => _selectedYear = v),
+        isExpanded: true,
+      ),
+    );
+  }
+
+  Widget _buildSaveButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 72,
+      child: ElevatedButton(
+        onPressed: _isLoading ? null : _save,
+        child: _isLoading
+            ? const CircularProgressIndicator(color: Colors.white)
+            : Text(_isEditing ? 'СОХРАНИТЬ' : 'ДОБАВИТЬ', style: AppTextStyles.buttonText),
+      ),
     );
   }
 }

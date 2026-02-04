@@ -4,29 +4,17 @@ part 'create_car_response.g.dart';
 
 @JsonSerializable()
 class CreateCarResponse {
-  final String brand;
-  final String model;
+  final int id;  
+  final String? brand;
+  final String? model;
   @JsonKey(name: 'license_plate')
-  final String licensePlate;
-  final String year;
-  @JsonKey(name: 'engine_type')
-  final String engineType;
-  final String mileage;
-  final String vin;
-  final String id;
-  @JsonKey(name: 'owner_id')
-  final String ownerId;
-
+  final String? licensePlate;
+  
   CreateCarResponse({
-    required this.brand,
-    required this.model,
-    required this.licensePlate,
-    required this.year,
-    required this.engineType,
-    required this.mileage,
-    required this.vin,
     required this.id,
-    required this.ownerId,
+    this.brand,
+    this.model,
+    this.licensePlate,
   });
 
   factory CreateCarResponse.fromJson(Map<String, dynamic> json) =>

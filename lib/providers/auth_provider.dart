@@ -1,10 +1,13 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';  
+import 'package:provider/provider.dart'; 
 import '../core/managers/token_manager.dart';
 import '../core/managers/phone_manager.dart';
 import '../data/api/api_service.dart';
 import '../core/api/api_client.dart';
 import '../data/responses/verify_code_response.dart';
 import '../data/responses/get_user_response.dart';
+import 'user_provider.dart';  
+import 'cars_provider.dart';  
 
 /// Provider для управления состоянием авторизации
 class AuthProvider extends ChangeNotifier {
@@ -82,27 +85,14 @@ class AuthProvider extends ChangeNotifier {
 
   /// Получение профиля пользователя
   Future<GetUserResponse?> getUserProfile() async {
-    _setLoading(true);
-    _clearError();
-
-    try {
-      final token = await _tokenManager.getBearerToken();
-      if (token == null) {
-        _setError('Токен не найден');
-        _setLoading(false);
-        return null;
-      }
-
-      final response = await _apiService.getUserProfile(token);
-      _setLoading(false);
-      return response;
-    } catch (e) {
-      _setError('Ошибка загрузки профиля');
-      _setLoading(false);
-      debugPrint('Error getting user profile: $e');
-      return null;
-    }
+  try {
+    final response = await _apiService.getUserProfile();
+    return response;
+  } catch (e) {
+    _setError('Ошибка загрузки профиля');
+    return null;
   }
+}
 
   /// Проверка, авторизован ли пользователь
   Future<bool> isAuthenticated() async {
@@ -110,14 +100,26 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Выход из аккаунта
-  Future<void> logout() async {
-    await _tokenManager.clearTokens();
-    await _phoneManager.clearPhone();
-    _currentPhone = null;
-    _isCodeMode = false;
-    _clearError();
-    notifyListeners();
+  Future<void> logout(BuildContext context) async {
+  await _tokenManager.clearTokens();
+  await _phoneManager.clearPhone();
+  
+  // Очистить данные в других провайдерах
+  if (context.mounted) {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final carsProvider = Provider.of<CarsProvider>(context, listen: false);
+    
+    userProvider.clearUser();
+    carsProvider.clearCars();
   }
+  
+  _currentPhone = null;
+  _isCodeMode = false;
+  _clearError();
+  notifyListeners();
+  
+  debugPrint('AuthProvider: User logged out');
+}
 
   /// Сброс к начальному состоянию (ввод телефона)
   void resetToPhoneMode() {

@@ -6,14 +6,16 @@ import '../responses/create_car_response.dart';
 import '../responses/get_user_response.dart';
 import '../requests/register_request.dart';
 import '../requests/create_car_request.dart';
+import '../models/car_model.dart';
 
 /// API Service без Retrofit - ручная реализация на чистом Dio
-/// Это надёжнее и проще в отладке
 class ApiService {
   final Dio _dio;
 
   ApiService(this._dio);
 
+  // ==================== AUTH ====================
+  
   /// Отправка кода подтверждения на номер телефона
   Future<LoginResponse> sendCode(String phone) async {
     final response = await _dio.post(
@@ -35,45 +37,71 @@ class ApiService {
     return VerifyCodeResponse.fromJson(response.data);
   }
 
+  // ==================== USERS ====================
+  
   /// Регистрация пользователя (обновление профиля)
-  Future<RegisterResponse> registerUser(
-    String token,
-    RegisterRequest request,
-  ) async {
+  Future<RegisterResponse> registerUser(RegisterRequest request) async {
     final response = await _dio.patch(
       'api/v1/users/me',
       data: request.toJson(),
-      options: Options(
-        headers: {'Authorization': token},
-      ),
     );
     return RegisterResponse.fromJson(response.data);
   }
 
-  /// Создание автомобиля
-  Future<CreateCarResponse> createCar(
-    String token,
-    CreateCarRequest request,
-  ) async {
+  /// Получение профиля текущего пользователя
+  Future<GetUserResponse> getUserProfile() async {
+    final response = await _dio.get('api/v1/users/me');
+    return GetUserResponse.fromJson(response.data);
+  }
+
+  // ==================== CARS ====================
+  
+  /// Создание автомобиля (минимальные поля)
+  Future<CreateCarResponse> createCar(CreateCarRequest request) async {
     final response = await _dio.post(
       'api/v1/cars/',
       data: request.toJson(),
-      options: Options(
-        headers: {'Authorization': token},
-      ),
     );
     return CreateCarResponse.fromJson(response.data);
   }
 
-  /// Получение профиля текущего пользователя
-  Future<GetUserResponse> getUserProfile(String token) async {
+  /// Получить список всех автомобилей пользователя
+  Future<List<Car>> getCars({
+    int skip = 0,
+    int limit = 100,
+    String? search,
+  }) async {
     final response = await _dio.get(
-      'api/v1/users/me',
-      options: Options(
-        headers: {'Authorization': token},
-      ),
+      'api/v1/cars/',
+      queryParameters: {
+        'skip': skip,
+        'limit': limit,
+        if (search != null && search.isNotEmpty) 'search': search,
+      },
     );
-    return GetUserResponse.fromJson(response.data);
+    
+    // API возвращает список машин
+    final List<dynamic> data = response.data;
+    return data.map((json) => Car.fromJson(json)).toList();
+  }
+
+  /// Получить один автомобиль по ID
+  Future<Car> getCar(int carId) async {
+    final response = await _dio.get('api/v1/cars/$carId');
+    return Car.fromJson(response.data);
+  }
+
+  /// Обновление автомобиля (все поля)
+  Future<Car> updateCar(int carId, CreateCarRequest request) async {
+    final response = await _dio.patch(
+      'api/v1/cars/$carId',
+      data: request.toJson(),
+    );
+    return Car.fromJson(response.data);
+  }
+
+  /// Удаление автомобиля
+  Future<void> deleteCar(int carId) async {
+    await _dio.delete('api/v1/cars/$carId');
   }
 }
-

@@ -236,7 +236,6 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildTitle() {
-    final title = _isCodeMode ? 'Введите код из SMS' : 'Добро пожаловать в мобильное приложение Люкс-Авто!';
     final subtitle = _isCodeMode
         ? 'На номер +7$_phoneNumber мы отправили SMS с кодом подтверждения'
         : 'Введите свой номер мобильного телефона и мы пришлем Вам пароль для авторизации.';

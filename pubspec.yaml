@@ -15,6 +15,7 @@ dependencies:
   # State Management
   provider: ^6.1.1
 
+  image_picker: ^1.0.4
   # Networking
   dio: ^5.7.0
   json_annotation: ^4.9.0

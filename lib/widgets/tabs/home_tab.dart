@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart'; 
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../providers/user_provider.dart'; 
 
 /// Вкладка "Главная" - аналог HomeFragment.kt
 class HomeTab extends StatelessWidget {
@@ -8,90 +10,94 @@ class HomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundGray,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Приветствие
-              Text(
-                'Добро пожаловать!',
-                style: AppTextStyles.ralewaySemiBold24.copyWith(
-                  fontSize: 24,
-                  color: AppColors.uiBlack,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Иван Иванович',
-                style: AppTextStyles.ralewaySemiBold18.copyWith(
-                  color: AppColors.uiOrange,
-                ),
-              ),
-              const SizedBox(height: 32),
-              // Быстрые действия
-              const Text(
-                'Быстрые действия',
-                style: AppTextStyles.ralewaySemiBold18,
-              ),
-              const SizedBox(height: 16),
-              // Первый ряд карточек
-              Row(
+    return Consumer<UserProvider>(
+      builder: (context, userProvider, child) {
+        return Scaffold(
+          backgroundColor: AppColors.backgroundGray,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _buildQuickAction(
-                      icon: Icons.build,
-                      title: 'Записаться на сервис',
-                      onTap: () {},
+                  // Приветствие
+                  Text(
+                    'Добро пожаловать!',
+                    style: AppTextStyles.ralewaySemiBold24.copyWith(
+                      fontSize: 24,
+                      color: AppColors.uiBlack,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildQuickAction(
-                      icon: Icons.directions_car,
-                      title: 'Каталог автомобилей',
-                      onTap: () {},
+                  const SizedBox(height: 4),
+                  Text(
+                    userProvider.user?.firstName ?? 'Пользователь',
+                    style: AppTextStyles.ralewaySemiBold18.copyWith(
+                      color: AppColors.uiOrange,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Вторая карточка
-              _buildQuickActionWide(
-                icon: Icons.track_changes,
-                title: 'Отследить заказ',
-                onTap: () {},
-              ),
-              const SizedBox(height: 32),
-              // Последние заказы
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                  const SizedBox(height: 32),
+                  // Быстрые действия
                   const Text(
-                    'Последние заказы',
+                    'Быстрые действия',
                     style: AppTextStyles.ralewaySemiBold18,
                   ),
-                  TextButton(
-                    onPressed: () {},
-                    child: Text(
-                      'Смотреть все',
-                      style: AppTextStyles.manropeMedium14.copyWith(
-                        color: AppColors.uiOrange,
-                        fontWeight: FontWeight.bold,
+                  const SizedBox(height: 16),
+                  // Первый ряд карточек
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildQuickAction(
+                          icon: Icons.build,
+                          title: 'Записаться на сервис',
+                          onTap: () {},
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildQuickAction(
+                          icon: Icons.directions_car,
+                          title: 'Каталог автомобилей',
+                          onTap: () {},
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 12),
+                  // Вторая карточка
+                  _buildQuickActionWide(
+                    icon: Icons.track_changes,
+                    title: 'Отследить заказ',
+                    onTap: () {},
+                  ),
+                  const SizedBox(height: 32),
+                  // Последние заказы
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Последние заказы',
+                        style: AppTextStyles.ralewaySemiBold18,
+                      ),
+                      TextButton(
+                        onPressed: () {},
+                        child: Text(
+                          'Смотреть все',
+                          style: AppTextStyles.manropeMedium14.copyWith(
+                            color: AppColors.uiOrange,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildEmptyOrders(),
                 ],
               ),
-              const SizedBox(height: 16),
-              _buildEmptyOrders(),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

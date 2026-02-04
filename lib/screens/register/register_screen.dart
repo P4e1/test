@@ -178,7 +178,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ownershipDocument: '',
       );
 
-      await apiService.registerUser('Bearer $token', registerRequest);
+      await apiService.registerUser(registerRequest);
 
       // Создание автомобиля (если данные заполнены)
       if (_hasCarData()) {
@@ -187,7 +187,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           model: _carModelController.text.trim(),
           licensePlate: _licensePlateController.text.trim(),
         );
-        await apiService.createCar('Bearer $token', carRequest);
+        await apiService.createCar(carRequest);
       }
 
       if (!mounted) return;
