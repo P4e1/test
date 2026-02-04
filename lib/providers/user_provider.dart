@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../data/responses/get_user_response.dart';
+import '../core/managers/token_manager.dart';
 import '../data/requests/register_request.dart';
 import '../data/api/api_service.dart';
 import '../core/api/api_client.dart';
@@ -81,7 +82,7 @@ class UserProvider extends ChangeNotifier {
     }
   }
   
-  /// Очистить данные пользователя (при logout)
+  /// Очистить данные пользователя
   void clearUser() {
     _user = null;
     _lastFetch = null;
@@ -89,6 +90,32 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
     debugPrint('UserProvider: User data cleared');
   }
+
+  /// Выход из аккаунта  ← ДОБАВЬ ЭТОТ МЕТОД СЮДА
+  Future<void> logout() async {
+  try {
+    debugPrint('UserProvider: Logging out');
+    
+    // Очищаем токены через TokenManager
+    final tokenManager = TokenManager();
+    await tokenManager.clearTokens();
+    
+    // Очищаем данные пользователя
+    _user = null;
+    _lastFetch = null;
+    _error = null;
+    
+    notifyListeners();
+    debugPrint('UserProvider: Logged out successfully');
+  } catch (e) {
+    debugPrint('UserProvider: Error during logout: $e');
+    // Даже при ошибке очищаем данные
+    _user = null;
+    _lastFetch = null;
+    _error = null;
+    notifyListeners();
+  }
+}
   
   /// Проверка валидности кеша
   bool _isCacheValid() {

@@ -44,6 +44,8 @@ class _ProfileTabState extends State<ProfileTab> {
         _selectedCar = null;
       } else if (_currentView == ProfileView.carsList) {
         _currentView = ProfileView.menu;
+      } else if (_currentView == ProfileView.settings) {
+        _currentView = ProfileView.menu;
       }
     });
   }
@@ -102,7 +104,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.settings, color: Colors.white),
-                    onPressed: () {},
+                    onPressed: () => _navigateToView(ProfileView.settings),
                   ),
                   IconButton(
                     icon: const Icon(Icons.notifications, color: Colors.white),
@@ -163,6 +165,8 @@ class _ProfileTabState extends State<ProfileTab> {
         return _buildCarsListView();
       case ProfileView.carForm:
         return _buildCarFormView();
+      case ProfileView.settings:
+        return _buildSettingsView();
     }
   }
 
@@ -340,7 +344,19 @@ class _ProfileTabState extends State<ProfileTab> {
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward_ios, color: Colors.grey[400], size: 20),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Кнопка удаления
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 28),
+                    onPressed: () => _showDeleteConfirmation(car),
+                    tooltip: 'Удалить автомобиль',
+                  ),
+                  const SizedBox(height: 8),
+                  Icon(Icons.arrow_forward_ios, color: Colors.grey[400], size: 20),
+                ],
+              ),
             ],
           ),
         ),
@@ -407,6 +423,269 @@ class _ProfileTabState extends State<ProfileTab> {
     );
   }
 
+  // ============ НАСТРОЙКИ ============
+  Widget _buildSettingsView() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Настройки',
+            style: AppTextStyles.ralewaySemiBold24.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 24),
+          
+          // Кнопки меню настроек
+          _buildSettingsMenu(),
+          
+          const SizedBox(height: 32),
+          
+          // Кнопка выхода
+          _buildLogoutButton(),
+          
+          const SizedBox(height: 16),
+          
+          // Кнопка удаления аккаунта
+          _buildDeleteAccountButton(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsMenu() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          _buildSettingsMenuItem(
+            Icons.person_outline,
+            'Личные данные',
+            onTap: () {
+              // TODO: Навигация на экран редактирования профиля
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Редактирование профиля будет доступно позже')),
+              );
+            },
+          ),
+          _buildDivider(),
+          _buildSettingsMenuItem(
+            Icons.notifications_outlined,
+            'Настройки уведомлений',
+            onTap: () {
+              // TODO: Навигация на экран настроек уведомлений
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Настройки уведомлений будут доступны позже')),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsMenuItem(IconData icon, String title, {VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.uiDarkGray),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(title, style: AppTextStyles.ralewaySemiBold18),
+            ),
+            Icon(Icons.arrow_forward_ios, color: Colors.grey[400], size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLogoutButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 72,
+      child: ElevatedButton(
+        onPressed: () async {
+          // Показываем диалог подтверждения
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Выход из аккаунта'),
+              content: const Text('Вы уверены, что хотите выйти?'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Отмена'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Выйти', style: TextStyle(color: AppColors.uiOrange)),
+                ),
+              ],
+            ),
+          );
+
+          if (confirmed == true && mounted) {
+            // Выходим из аккаунта
+            final userProvider = Provider.of<UserProvider>(context, listen: false);
+            final carsProvider = Provider.of<CarsProvider>(context, listen: false);
+            
+            await userProvider.logout();
+            carsProvider.clearCars();
+            
+            // Навигация на экран авторизации будет обработана в main.dart
+            if (mounted) {
+              Navigator.of(context).pushNamedAndRemoveUntil(
+              '/auth',
+              (route) => false,
+);
+            }
+          }
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.uiBlack,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: const Text(
+          'ВЫХОД ИЗ АККАУНТА',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDeleteAccountButton() {
+    return Center(
+      child: TextButton(
+        onPressed: () async {
+          // Показываем диалог подтверждения
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Удаление аккаунта'),
+              content: const Text(
+                'Вы уверены, что хотите удалить аккаунт? '
+                'Это действие необратимо и все ваши данные будут удалены.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Отмена'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Удалить', style: TextStyle(color: Colors.red)),
+                ),
+              ],
+            ),
+          );
+
+          if (confirmed == true && mounted) {
+            // TODO: Реализовать удаление аккаунта через API
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Функция удаления аккаунта будет доступна позже'),
+                backgroundColor: AppColors.uiOrange,
+              ),
+            );
+          }
+        },
+        child: const Text(
+          'Удалить аккаунт',
+          style: TextStyle(
+            color: AppColors.uiOrange,
+            fontSize: 14,
+            decoration: TextDecoration.underline,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ============ УДАЛЕНИЕ АВТОМОБИЛЯ ============
+  Future<void> _showDeleteConfirmation(Car car) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Удалить автомобиль?'),
+        content: Text(
+          'Вы уверены, что хотите удалить ${car.brand} ${car.model} (${car.licensePlate})?',
+          style: AppTextStyles.manropeMedium16,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('ОТМЕНА', style: TextStyle(color: AppColors.uiDarkGray)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('УДАЛИТЬ', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _deleteCar(car);
+    }
+  }
+
+  Future<void> _deleteCar(Car car) async {
+    final carsProvider = Provider.of<CarsProvider>(context, listen: false);
+    
+    // Показываем индикатор загрузки
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+
+    final success = await carsProvider.deleteCar(car.id);
+
+    if (!mounted) return;
+    Navigator.of(context).pop(); // Закрываем индикатор
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${car.brand} ${car.model} удален'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      // Список автоматически обновится через Consumer
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(carsProvider.error ?? 'Ошибка удаления'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   Widget _buildError(UserProvider userProvider) {
     return Center(
       child: Column(
@@ -431,6 +710,7 @@ enum ProfileView {
   menu,      // Главное меню профиля
   carsList,  // Список автомобилей
   carForm,   // Форма добавления/редактирования
+  settings,  // Настройки
 }
 
 // ============ ФОРМА АВТОМОБИЛЯ (ВИДЖЕТ) ============
@@ -605,20 +885,8 @@ class _CarFormState extends State<_CarForm> {
             
             _buildTextField(
               controller: _vinCodeController,
-              label: 'VIN-код (опционально, 17 символов)',
+              label: 'VIN-код (опционально)',
               maxLength: 17,
-              validator: (v) {
-                if (v != null && v.isNotEmpty) {
-                  if (v.length != 17) {
-                    return 'VIN должен содержать ровно 17 символов';
-                  }
-                  // Дополнительно: только латиница и цифры (без I, O, Q)
-                  if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(v.toUpperCase())) {
-                    return 'VIN должен содержать только латинские буквы и цифры';
-                  }
-                }
-                return null;
-              },
             ),
             const SizedBox(height: 24),
             

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:lux_auto_app/screens/main/main_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/user_provider.dart'; 
 import 'providers/cars_provider.dart';
 import 'theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'screens/auth/auth_screen.dart';
+import 'screens/main/main_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +50,15 @@ class LuxAutoApp extends StatelessWidget {
           Locale('en', 'US'),
         ],
         locale: const Locale('ru', 'RU'),
-        home: const AuthScreen(),
+        
+        // Начальный экран
+        initialRoute: '/auth',
+        
+        // Named routes
+        routes: {
+          '/auth': (context) => const AuthScreen(),
+          '/home': (context) => const MainScreen(),
+        },
       ),
     );
   }
