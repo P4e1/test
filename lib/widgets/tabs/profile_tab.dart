@@ -46,6 +46,10 @@ class _ProfileTabState extends State<ProfileTab> {
         _currentView = ProfileView.menu;
       } else if (_currentView == ProfileView.settings) {
         _currentView = ProfileView.menu;
+      } else if (_currentView == ProfileView.personalData) {
+        _currentView = ProfileView.settings;
+      } else if (_currentView == ProfileView.notifications) {
+        _currentView = ProfileView.settings;
       }
     });
   }
@@ -167,6 +171,10 @@ class _ProfileTabState extends State<ProfileTab> {
         return _buildCarFormView();
       case ProfileView.settings:
         return _buildSettingsView();
+      case ProfileView.personalData:
+        return _buildPersonalDataView();
+      case ProfileView.notifications:
+        return _buildNotificationsView();
     }
   }
 
@@ -466,23 +474,13 @@ class _ProfileTabState extends State<ProfileTab> {
           _buildSettingsMenuItem(
             Icons.person_outline,
             'Личные данные',
-            onTap: () {
-              // TODO: Навигация на экран редактирования профиля
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Редактирование профиля будет доступно позже')),
-              );
-            },
+            onTap: () => _navigateToView(ProfileView.personalData),
           ),
           _buildDivider(),
           _buildSettingsMenuItem(
             Icons.notifications_outlined,
             'Настройки уведомлений',
-            onTap: () {
-              // TODO: Навигация на экран настроек уведомлений
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Настройки уведомлений будут доступны позже')),
-              );
-            },
+            onTap: () => _navigateToView(ProfileView.notifications),
           ),
         ],
       ),
@@ -542,12 +540,12 @@ class _ProfileTabState extends State<ProfileTab> {
             await userProvider.logout();
             carsProvider.clearCars();
             
-            // Навигация на экран авторизации будет обработана в main.dart
+            // Навигация на экран авторизации с полной очисткой стека навигации
             if (mounted) {
               Navigator.of(context).pushNamedAndRemoveUntil(
-              '/auth',
-              (route) => false,
-);
+                '/auth',
+                (route) => false,
+              );
             }
           }
         },
@@ -616,6 +614,302 @@ class _ProfileTabState extends State<ProfileTab> {
         ),
       ),
     );
+  }
+
+  // ============ ЛИЧНЫЕ ДАННЫЕ ============
+  Widget _buildPersonalDataView() {
+    final userProvider = Provider.of<UserProvider>(context);
+    final user = userProvider.user;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Личные данные',
+            style: AppTextStyles.ralewaySemiBold24.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 24),
+          
+          // Основные данные (неизменяемые)
+          _buildReadOnlyField('Имя', user?.firstName ?? ''),
+          const SizedBox(height: 16),
+          _buildReadOnlyField('Фамилия', user?.lastName ?? ''),
+          const SizedBox(height: 16),
+          _buildReadOnlyField('Отчество', user?.middleName ?? ''),
+          const SizedBox(height: 16),
+          _buildReadOnlyField('Дата рождения', user?.birthDate ?? ''),
+          
+          const SizedBox(height: 32),
+          
+          // Заголовок контактной информации
+          Text(
+            'Контактная информация',
+            style: AppTextStyles.ralewaySemiBold18.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 16),
+          
+          // Редактируемые поля
+          _buildEditableField(
+            'E-mail',
+            user?.email ?? '',
+            onTap: () => _showEditEmailDialog(context, user?.email ?? ''),
+          ),
+          const SizedBox(height: 16),
+          
+          // Телефон - только для чтения (без кнопки "Изменить")
+          _buildReadOnlyField('Номер телефона', user?.phone ?? ''),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReadOnlyField(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundGray,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppTextStyles.manropeMedium14.copyWith(
+              color: AppColors.uiDarkGray,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value.isNotEmpty ? value : 'Не указано',
+            style: AppTextStyles.manropeMedium16.copyWith(
+              color: value.isNotEmpty ? AppColors.uiBlack : Colors.grey,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditableField(String label, String value, {VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey[300]!),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: AppTextStyles.manropeMedium14.copyWith(
+                      color: AppColors.uiDarkGray,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    value.isNotEmpty ? value : 'Не указано',
+                    style: AppTextStyles.manropeMedium16.copyWith(
+                      color: value.isNotEmpty ? AppColors.uiBlack : Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              'Изменить',
+              style: AppTextStyles.manropeMedium14.copyWith(
+                color: AppColors.uiOrange,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============ НАСТРОЙКИ УВЕДОМЛЕНИЙ ============
+  Widget _buildNotificationsView() {
+    return const _NotificationsSettings();
+  }
+
+  // ============ ДИАЛОГИ РЕДАКТИРОВАНИЯ ============
+  
+  /// Диалог редактирования email
+  Future<void> _showEditEmailDialog(BuildContext context, String currentEmail) async {
+    final TextEditingController emailController = TextEditingController(text: currentEmail);
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Изменить E-mail'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'E-mail',
+              hintText: 'example@mail.com',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Введите email';
+              }
+              // Простая валидация email
+              if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                return 'Введите корректный email';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(context, emailController.text.trim());
+              }
+            },
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && result != currentEmail && mounted) {
+      // Сохраняем изменения
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      final success = await userProvider.updateUserData(email: result);
+
+      if (mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Email успешно обновлён'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(userProvider.error ?? 'Ошибка обновления'),
+              backgroundColor: AppColors.uiOrange,
+            ),
+          );
+        }
+      }
+    }
+
+    emailController.dispose();
+  }
+
+  /// Диалог редактирования телефона
+  Future<void> _showEditPhoneDialog(BuildContext context, String currentPhone) async {
+    final TextEditingController phoneController = TextEditingController(
+      text: currentPhone.startsWith('7') ? '+$currentPhone' : currentPhone,
+    );
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Изменить номер телефона'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'Номер телефона',
+              hintText: '+79001234567',
+              border: OutlineInputBorder(),
+              prefixText: '+',
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(11),
+            ],
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Введите номер телефона';
+              }
+              // Убираем + если есть
+              final phone = value.replaceAll('+', '');
+              if (phone.length != 11) {
+                return 'Номер должен содержать 11 цифр';
+              }
+              if (!phone.startsWith('7')) {
+                return 'Номер должен начинаться с +7';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                // Убираем + и отправляем только цифры
+                final phone = phoneController.text.trim().replaceAll('+', '');
+                Navigator.pop(context, phone);
+              }
+            },
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && result != currentPhone && mounted) {
+      // Сохраняем изменения
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      final success = await userProvider.updateUserData(phone: result);
+
+      if (mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Номер телефона успешно обновлён'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(userProvider.error ?? 'Ошибка обновления'),
+              backgroundColor: AppColors.uiOrange,
+            ),
+          );
+        }
+      }
+    }
+
+    phoneController.dispose();
   }
 
   // ============ УДАЛЕНИЕ АВТОМОБИЛЯ ============
@@ -707,10 +1001,12 @@ class _ProfileTabState extends State<ProfileTab> {
 
 // ============ ENUM ДЛЯ СОСТОЯНИЙ ============
 enum ProfileView {
-  menu,      // Главное меню профиля
-  carsList,  // Список автомобилей
-  carForm,   // Форма добавления/редактирования
-  settings,  // Настройки
+  menu,              // Главное меню профиля
+  carsList,          // Список автомобилей
+  carForm,           // Форма добавления/редактирования
+  settings,          // Настройки
+  personalData,      // Личные данные
+  notifications,     // Настройки уведомлений
 }
 
 // ============ ФОРМА АВТОМОБИЛЯ (ВИДЖЕТ) ============
@@ -998,7 +1294,7 @@ class _CarFormState extends State<_CarForm> {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         decoration: InputDecoration(
           labelText: label,
           border: InputBorder.none,
@@ -1024,7 +1320,7 @@ class _CarFormState extends State<_CarForm> {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: DropdownButtonFormField<int>(
-        value: _selectedYear,
+        initialValue: _selectedYear,
         decoration: const InputDecoration(labelText: 'Год (опционально)', border: InputBorder.none),
         items: years.map((year) => DropdownMenuItem(value: year, child: Text('$year'))).toList(),
         onChanged: (v) => setState(() => _selectedYear = v),
@@ -1042,6 +1338,126 @@ class _CarFormState extends State<_CarForm> {
         child: _isLoading
             ? const CircularProgressIndicator(color: Colors.white)
             : Text(_isEditing ? 'СОХРАНИТЬ' : 'ДОБАВИТЬ', style: AppTextStyles.buttonText),
+      ),
+    );
+  }
+}
+
+// ============ ВИДЖЕТ НАСТРОЕК УВЕДОМЛЕНИЙ ============
+class _NotificationsSettings extends StatefulWidget {
+  const _NotificationsSettings();
+
+  @override
+  State<_NotificationsSettings> createState() => _NotificationsSettingsState();
+}
+
+class _NotificationsSettingsState extends State<_NotificationsSettings> {
+  // Состояния переключателей
+  bool _upcomingEvents = true;
+  bool _settingsNotifications = false;
+  bool _priceChanges = true;
+  bool _newsletters = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Настройки уведомлений',
+            style: AppTextStyles.ralewaySemiBold24.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 24),
+          
+          // Предстоящее событие
+          _buildNotificationToggle(
+            'Предстоящее событие',
+            _upcomingEvents,
+            (value) => setState(() => _upcomingEvents = value),
+          ),
+          const SizedBox(height: 16),
+          
+          // Настройки уведомлений
+          _buildNotificationToggle(
+            'Настройки уведомлений',
+            _settingsNotifications,
+            (value) => setState(() => _settingsNotifications = value),
+          ),
+          const SizedBox(height: 16),
+          
+          // Изменение цен
+          _buildNotificationToggle(
+            'Изменение цен',
+            _priceChanges,
+            (value) => setState(() => _priceChanges = value),
+          ),
+          const SizedBox(height: 16),
+          
+          // Рассылки
+          _buildNotificationToggle(
+            'Рассылки',
+            _newsletters,
+            (value) => setState(() => _newsletters = value),
+          ),
+          
+          const SizedBox(height: 32),
+          
+          // Кнопка сохранения
+          SizedBox(
+            width: double.infinity,
+            height: 72,
+            child: ElevatedButton(
+              onPressed: () {
+                // TODO: Сохранить настройки через API
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Настройки сохранены'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              },
+              child: const Text('СОХРАНИТЬ', style: AppTextStyles.buttonText),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationToggle(
+    String title,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: AppTextStyles.ralewaySemiBold18.copyWith(
+                color: AppColors.uiBlack,
+              ),
+            ),
+          ),
+          Switch.adaptive(
+            value: value,
+            onChanged: onChanged,
+            activeTrackColor: AppColors.uiOrange,
+            inactiveThumbColor: Colors.grey,
+            inactiveTrackColor: Colors.grey[300],
+          ),
+        ],
       ),
     );
   }

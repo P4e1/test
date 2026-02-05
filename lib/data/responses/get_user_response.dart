@@ -58,4 +58,25 @@ class GetUserResponse {
         birthDate != null &&
         email != null;
   }
+  GetUserResponse copyWith({
+    String? phone,
+    int? id,
+    String? firstName,
+    String? lastName,
+    String? middleName,
+    String? birthDate,
+    String? email,
+    List<Car>? cars,
+  }) {
+    return GetUserResponse(
+      phone: phone ?? this.phone,
+      id: id ?? this.id,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      middleName: middleName ?? this.middleName,
+      birthDate: birthDate ?? this.birthDate,
+      email: email ?? this.email,
+      cars: cars ?? this.cars,
+    );
+  }
 }

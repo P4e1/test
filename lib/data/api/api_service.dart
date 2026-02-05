@@ -47,6 +47,13 @@ class ApiService {
     );
     return RegisterResponse.fromJson(response.data);
   }
+  Future<RegisterResponse> updateUser(Map<String, dynamic> data) async {
+    final response = await _dio.patch(
+      'api/v1/users/me',
+      data: data,
+    );
+    return RegisterResponse.fromJson(response.data);
+  }
 
   /// Получение профиля текущего пользователя
   Future<GetUserResponse> getUserProfile() async {
@@ -84,7 +91,7 @@ class ApiService {
     final List<dynamic> data = response.data;
     return data.map((json) => Car.fromJson(json)).toList();
   }
-
+  
   /// Получить один автомобиль по ID
   Future<Car> getCar(int carId) async {
     final response = await _dio.get('api/v1/cars/$carId');
