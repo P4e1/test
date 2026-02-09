@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,12 @@ import '../../data/requests/create_car_request.dart';
 
 /// Вкладка "Профиль" с встроенным функционалом автомобилей
 class ProfileTab extends StatefulWidget {
-  const ProfileTab({super.key});
+  final VoidCallback? onNavigateToSupport;
+  
+  const ProfileTab({
+    super.key,
+    this.onNavigateToSupport,
+  });
 
   @override
   State<ProfileTab> createState() => _ProfileTabState();
@@ -50,6 +56,12 @@ class _ProfileTabState extends State<ProfileTab> {
         _currentView = ProfileView.settings;
       } else if (_currentView == ProfileView.notifications) {
         _currentView = ProfileView.settings;
+      } else if (_currentView == ProfileView.documentsList) {
+        _currentView = ProfileView.menu;
+      } else if (_currentView == ProfileView.documentForm) {
+        _currentView = ProfileView.documentsList;
+      } else if (_currentView == ProfileView.mapView) {
+        _currentView = ProfileView.menu;
       }
     });
   }
@@ -112,7 +124,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.notifications, color: Colors.white),
-                    onPressed: () {},
+                    onPressed: () => _showNotificationsDialog(context),
                   ),
                 ],
               ),
@@ -175,6 +187,12 @@ class _ProfileTabState extends State<ProfileTab> {
         return _buildPersonalDataView();
       case ProfileView.notifications:
         return _buildNotificationsView();
+      case ProfileView.documentsList:
+        return _buildDocumentsListView();
+      case ProfileView.documentForm:
+        return _buildDocumentFormView();
+      case ProfileView.mapView:
+        return _buildMapView();
     }
   }
 
@@ -225,11 +243,23 @@ class _ProfileTabState extends State<ProfileTab> {
             },
           ),
           _buildDivider(),
-          _buildMenuItem(Icons.description, 'Мои документы', onTap: () {}),
+          _buildMenuItem(
+            Icons.description,
+            'Мои документы',
+            onTap: () => _navigateToView(ProfileView.documentsList),
+          ),
           _buildDivider(),
-          _buildMenuItem(Icons.support_agent, 'Чат с поддержкой', onTap: () {}),
+          _buildMenuItem(
+            Icons.support_agent,
+            'Чат с поддержкой',
+            onTap: widget.onNavigateToSupport,
+          ),
           _buildDivider(),
-          _buildMenuItem(Icons.map, 'Карта проезда', onTap: () {}),
+          _buildMenuItem(
+            Icons.map,
+            'Карта проезда',
+            onTap: () => _navigateToView(ProfileView.mapView),
+          ),
         ],
       ),
     );
@@ -747,6 +777,252 @@ class _ProfileTabState extends State<ProfileTab> {
     return const _NotificationsSettings();
   }
 
+  // ============ ДОКУМЕНТЫ ============
+  
+  Widget _buildDocumentsListView() {
+    // Заглушка: тестовые документы
+    final List<Map<String, dynamic>> mockDocuments = [
+      {
+        'id': 1,
+        'title': 'Свидетельство о регистрации',
+        'data': {'Серия': '77 АА', 'Номер': '123456'}
+      },
+      {
+        'id': 2,
+        'title': 'Полис ОСАГО',
+        'data': {'Серия': 'ХХХ', 'Номер': '1234567890'}
+      },
+    ];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Мои документы',
+            style: AppTextStyles.ralewaySemiBold24.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 24),
+          
+          // Список документов
+          if (mockDocuments.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(40),
+                child: Column(
+                  children: [
+                    Icon(Icons.description_outlined, size: 64, color: Colors.grey[300]),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Нет документов',
+                      style: AppTextStyles.ralewaySemiBold18.copyWith(color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ...mockDocuments.map((doc) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _buildDocumentCard(
+                doc['title'],
+                doc['data'],
+                onDelete: () {
+                  // Заглушка удаления
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Функция удаления будет доступна позже'),
+                      backgroundColor: AppColors.uiOrange,
+                    ),
+                  );
+                },
+              ),
+            )),
+          
+          const SizedBox(height: 16),
+          
+          // Кнопка добавить
+          SizedBox(
+            width: double.infinity,
+            height: 72,
+            child: ElevatedButton.icon(
+              onPressed: () => _navigateToView(ProfileView.documentForm),
+              icon: const Icon(Icons.add, size: 28),
+              label: const Text('ДОБАВИТЬ ДОКУМЕНТ', style: AppTextStyles.buttonText),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.uiBlack,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDocumentCard(String title, Map<String, String> data, {VoidCallback? onDelete}) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.ralewaySemiBold18.copyWith(
+                    color: AppColors.uiBlack,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: AppColors.uiOrange),
+                onPressed: onDelete,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...data.entries.map((entry) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Text(
+                  '${entry.key}: ',
+                  style: AppTextStyles.manropeMedium14.copyWith(
+                    color: AppColors.uiDarkGray,
+                  ),
+                ),
+                Text(
+                  entry.value,
+                  style: AppTextStyles.manropeMedium16.copyWith(
+                    color: AppColors.uiBlack,
+                  ),
+                ),
+              ],
+            ),
+          )),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDocumentFormView() {
+    return const _DocumentForm();
+  }
+
+  // ============ КАРТА ПРОЕЗДА ============
+  
+  Widget _buildMapView() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Мы на карте',
+            style: AppTextStyles.ralewaySemiBold24.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 24),
+          
+          // Контейнер под карту
+          Container(
+            width: double.infinity,
+            height: 400,
+            decoration: BoxDecoration(
+              color: AppColors.backgroundGray,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey[300]!),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.map_outlined,
+                  size: 80,
+                  color: Colors.grey[400],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Карта загружается...',
+                  style: AppTextStyles.ralewaySemiBold18.copyWith(
+                    color: Colors.grey,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Интеграция с картами будет доступна позже',
+                  style: AppTextStyles.manropeMedium14.copyWith(
+                    color: AppColors.uiDarkGray,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+          
+          const SizedBox(height: 24),
+          
+          // Адрес
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.location_on, color: AppColors.uiOrange),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Наш адрес',
+                        style: AppTextStyles.ralewaySemiBold18,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'г. Москва, ул. Примерная, д. 123',
+                  style: AppTextStyles.manropeMedium16.copyWith(
+                    color: AppColors.uiDarkGray,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Icon(Icons.access_time, color: AppColors.uiOrange),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Пн-Вс: 09:00 - 21:00',
+                      style: AppTextStyles.manropeMedium16,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ============ ДИАЛОГИ РЕДАКТИРОВАНИЯ ============
   
   /// Диалог редактирования email
@@ -912,6 +1188,52 @@ class _ProfileTabState extends State<ProfileTab> {
     phoneController.dispose();
   }
 
+  /// Диалог уведомлений (заглушка)
+  void _showNotificationsDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.notifications_off_outlined,
+                size: 64,
+                color: Colors.grey[400],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Нет уведомлений',
+                style: AppTextStyles.ralewaySemiBold24.copyWith(
+                  color: AppColors.uiBlack,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'У вас пока нет новых уведомлений',
+                style: AppTextStyles.manropeMedium14.copyWith(
+                  color: AppColors.uiDarkGray,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('ЗАКРЫТЬ', style: AppTextStyles.buttonText),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // ============ УДАЛЕНИЕ АВТОМОБИЛЯ ============
   Future<void> _showDeleteConfirmation(Car car) async {
     final confirmed = await showDialog<bool>(
@@ -1007,6 +1329,9 @@ enum ProfileView {
   settings,          // Настройки
   personalData,      // Личные данные
   notifications,     // Настройки уведомлений
+  documentsList,     // Список документов
+  documentForm,      // Форма добавления документа
+  mapView,           // Карта проезда
 }
 
 // ============ ФОРМА АВТОМОБИЛЯ (ВИДЖЕТ) ============
@@ -1457,6 +1782,167 @@ class _NotificationsSettingsState extends State<_NotificationsSettings> {
             inactiveThumbColor: Colors.grey,
             inactiveTrackColor: Colors.grey[300],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============ ВИДЖЕТ ФОРМЫ ДОКУМЕНТА ============
+class _DocumentForm extends StatefulWidget {
+  const _DocumentForm();
+
+  @override
+  State<_DocumentForm> createState() => _DocumentFormState();
+}
+
+class _DocumentFormState extends State<_DocumentForm> {
+  String? _selectedType;
+  final Map<String, TextEditingController> _controllers = {};
+
+  final Map<String, List<String>> _documentFields = {
+    'Свидетельство о регистрации': ['Серия', 'Номер'],
+    'Паспорт нового владельца': ['Серия', 'Номер', 'Кем выдан', 'Дата выдачи'],
+    'Документ о праве собственности': ['Номер документа', 'Дата выдачи'],
+    'Полис ОСАГО': ['Серия', 'Номер', 'Срок действия'],
+  };
+
+  @override
+  void dispose() {
+    for (var controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _updateControllers() {
+    // Очищаем старые контроллеры
+    for (var controller in _controllers.values) {
+      controller.dispose();
+    }
+    _controllers.clear();
+
+    // Создаём новые для выбранного типа
+    if (_selectedType != null) {
+      final fields = _documentFields[_selectedType!] ?? [];
+      for (var field in fields) {
+        final controller = TextEditingController();
+        controller.addListener(() => setState(() {})); // Обновляем состояние при вводе
+        _controllers[field] = controller;
+      }
+    }
+  }
+
+  bool _areAllFieldsFilled() {
+    if (_controllers.isEmpty) return false;
+    
+    for (var controller in _controllers.values) {
+      if (controller.text.trim().isEmpty) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Добавить документ',
+            style: AppTextStyles.ralewaySemiBold24.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 24),
+          
+          // Выбор типа документа
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: DropdownButtonFormField<String>(
+              value: _selectedType,
+              decoration: const InputDecoration(
+                labelText: 'Тип документа',
+                border: InputBorder.none,
+              ),
+              items: _documentFields.keys.map((type) {
+                return DropdownMenuItem(
+                  value: type,
+                  child: Text(type),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  _selectedType = value;
+                  _updateControllers();
+                });
+              },
+              isExpanded: true,
+            ),
+          ),
+          
+          const SizedBox(height: 24),
+          
+          // Поля для выбранного типа документа
+          if (_selectedType != null) ...[
+            Text(
+              'Данные документа',
+              style: AppTextStyles.ralewaySemiBold18.copyWith(
+                color: AppColors.uiBlack,
+              ),
+            ),
+            const SizedBox(height: 16),
+            
+            ...(_documentFields[_selectedType!] ?? []).map((field) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextField(
+                    controller: _controllers[field],
+                    decoration: InputDecoration(
+                      labelText: field,
+                      border: InputBorder.none,
+                    ),
+                  ),
+                ),
+              );
+            }),
+            
+            const SizedBox(height: 24),
+            
+            // Кнопка сохранить
+            SizedBox(
+              width: double.infinity,
+              height: 72,
+              child: ElevatedButton(
+                onPressed: _selectedType == null || !_areAllFieldsFilled()
+                    ? null  // Неактивна если тип не выбран или поля не заполнены
+                    : () {
+                        // Заглушка сохранения
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Документ сохранён (заглушка)'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                        Navigator.pop(context);
+                      },
+                child: const Text('СОХРАНИТЬ', style: AppTextStyles.buttonText),
+              ),
+            ),
+          ],
         ],
       ),
     );

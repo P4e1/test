@@ -17,20 +17,31 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 4; // Начинаем с профиля (как в Android)
 
-  final List<Widget> _tabs = const [
-    HomeTab(),
-    SalonTab(),
-    ServicesTab(),
-    SupportTab(),
-    ProfileTab(),
-  ];
+  // Список вкладок теперь создается в методе
+  List<Widget> _buildTabs() {
+    return [
+      const HomeTab(),
+      const SalonTab(),
+      const ServicesTab(),
+      const SupportTab(),
+      ProfileTab(
+        onNavigateToSupport: () {
+          setState(() {
+            _currentIndex = 3; // ✅ Индекс вкладки Support
+          });
+        },
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tabs = _buildTabs();
+    
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: _tabs,
+        children: tabs,
       ),
       bottomNavigationBar: Container(
         height: 80,
