@@ -1,3 +1,5 @@
+// lib/widgets/tabs/profile_tab.dart
+// ПОЛНОСТЬЮ ЗАМЕНИ содержимое этого файла
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,10 +14,14 @@ import '../../data/requests/create_car_request.dart';
 /// Вкладка "Профиль" с встроенным функционалом автомобилей
 class ProfileTab extends StatefulWidget {
   final VoidCallback? onNavigateToSupport;
+  final VoidCallback? onNavigateToHome;
+  final Function(VoidCallback)? onSettingsOpened; // Callback для передачи функции открытия настроек
   
   const ProfileTab({
     super.key,
     this.onNavigateToSupport,
+    this.onNavigateToHome,
+    this.onSettingsOpened,
   });
 
   @override
@@ -30,9 +36,20 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   void initState() {
     super.initState();
+    
+    // Передаем callback для открытия настроек наверх в MainScreen
+    widget.onSettingsOpened?.call(openSettings);
+    
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final userProvider = Provider.of<UserProvider>(context, listen: false);
       userProvider.loadUserProfile();
+    });
+  }
+
+  // Публичный метод для открытия настроек извне
+  void openSettings() {
+    setState(() {
+      _currentView = ProfileView.settings;
     });
   }
 
@@ -61,6 +78,8 @@ class _ProfileTabState extends State<ProfileTab> {
       } else if (_currentView == ProfileView.documentForm) {
         _currentView = ProfileView.documentsList;
       } else if (_currentView == ProfileView.mapView) {
+        _currentView = ProfileView.menu;
+      } else if (_currentView == ProfileView.appointmentsList) {
         _currentView = ProfileView.menu;
       }
     });
@@ -106,7 +125,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
                     onPressed: _currentView != ProfileView.menu 
                         ? _navigateBack 
-                        : null,
+                        : widget.onNavigateToHome, // Переход на HomeTab из главного меню
                   ),
                   const Spacer(),
                   const Text(
@@ -193,6 +212,8 @@ class _ProfileTabState extends State<ProfileTab> {
         return _buildDocumentFormView();
       case ProfileView.mapView:
         return _buildMapView();
+      case ProfileView.appointmentsList:
+        return _buildAppointmentsListView();
     }
   }
 
@@ -231,7 +252,11 @@ class _ProfileTabState extends State<ProfileTab> {
       ),
       child: Column(
         children: [
-          _buildMenuItem(Icons.folder, 'Мои обращения\nи записи', onTap: () {}),
+          _buildMenuItem(
+            Icons.folder,
+            'Мои обращения\nи записи',
+            onTap: () => _navigateToView(ProfileView.appointmentsList),
+          ),
           _buildDivider(),
           _buildMenuItem(
             Icons.directions_car,
@@ -1023,6 +1048,12 @@ class _ProfileTabState extends State<ProfileTab> {
     );
   }
 
+  // ============ МОИ ОБРАЩЕНИЯ И ЗАПИСИ ============
+  
+  Widget _buildAppointmentsListView() {
+    return const _AppointmentsView();
+  }
+
   // ============ ДИАЛОГИ РЕДАКТИРОВАНИЯ ============
   
   /// Диалог редактирования email
@@ -1332,6 +1363,7 @@ enum ProfileView {
   documentsList,     // Список документов
   documentForm,      // Форма добавления документа
   mapView,           // Карта проезда
+  appointmentsList,  // Мои обращения и записи
 }
 
 // ============ ФОРМА АВТОМОБИЛЯ (ВИДЖЕТ) ============
@@ -1940,6 +1972,418 @@ class _DocumentFormState extends State<_DocumentForm> {
                         Navigator.pop(context);
                       },
                 child: const Text('СОХРАНИТЬ', style: AppTextStyles.buttonText),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ============ ВИДЖЕТ МОИ ОБРАЩЕНИЯ И ЗАПИСИ ============
+class _AppointmentsView extends StatefulWidget {
+  const _AppointmentsView();
+
+  @override
+  State<_AppointmentsView> createState() => _AppointmentsViewState();
+}
+
+enum AppointmentTab { upcoming, completed }
+
+class _AppointmentsViewState extends State<_AppointmentsView> {
+  AppointmentTab _selectedTab = AppointmentTab.upcoming;
+
+  // Заглушка: тестовые данные
+  final List<Map<String, dynamic>> _upcomingAppointments = [
+    {
+      'id': 1,
+      'title': 'Техническое обслуживание №1',
+      'date': '15.02.2026',
+      'time': '10:00',
+      'car': 'Toyota Camry',
+      'status': 'Подтверждено',
+    },
+    {
+      'id': 2,
+      'title': 'Замена масла',
+      'date': '20.02.2026',
+      'time': '14:30',
+      'car': 'Honda Accord',
+      'status': 'Ожидает подтверждения',
+    },
+  ];
+
+  final List<Map<String, dynamic>> _completedAppointments = [
+    {
+      'id': 3,
+      'title': 'Техническое обслуживание №2',
+      'date': '05.02.2026',
+      'services': [
+        {'name': 'Замена масла', 'price': 2500},
+        {'name': 'Замена воздушного фильтра', 'price': 800},
+        {'name': 'Проверка тормозной системы', 'price': 1200},
+      ],
+      'total': 4500,
+    },
+    {
+      'id': 4,
+      'title': 'Диагностика двигателя',
+      'date': '28.01.2026',
+      'services': [
+        {'name': 'Компьютерная диагностика', 'price': 1500},
+        {'name': 'Проверка системы зажигания', 'price': 1000},
+      ],
+      'total': 2500,
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // Заголовок
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Мои обращения и записи',
+            style: AppTextStyles.ralewaySemiBold24.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+        ),
+
+        // Навигационное меню
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: BoxDecoration(
+            color: AppColors.backgroundGray,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildTabButton(
+                  'Предстоящие записи',
+                  AppointmentTab.upcoming,
+                ),
+              ),
+              Expanded(
+                child: _buildTabButton(
+                  'Оказанные услуги',
+                  AppointmentTab.completed,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 24),
+
+        // Список
+        Expanded(
+          child: _selectedTab == AppointmentTab.upcoming
+              ? _buildUpcomingList()
+              : _buildCompletedList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabButton(String title, AppointmentTab tab) {
+    final isSelected = _selectedTab == tab;
+    
+    return GestureDetector(
+      onTap: () => setState(() => _selectedTab = tab),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.uiBlack : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.manropeMedium14.copyWith(
+            color: isSelected ? Colors.white : AppColors.uiDarkGray,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUpcomingList() {
+    if (_upcomingAppointments.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.event_busy, size: 64, color: Colors.grey[300]),
+            const SizedBox(height: 16),
+            Text(
+              'Нет предстоящих записей',
+              style: AppTextStyles.ralewaySemiBold18.copyWith(
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      itemCount: _upcomingAppointments.length,
+      itemBuilder: (context, index) {
+        final appointment = _upcomingAppointments[index];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _buildUpcomingCard(appointment),
+        );
+      },
+    );
+  }
+
+  Widget _buildUpcomingCard(Map<String, dynamic> appointment) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            appointment['title'],
+            style: AppTextStyles.ralewaySemiBold18.copyWith(
+              color: AppColors.uiBlack,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildInfoRow(Icons.calendar_today, '${appointment['date']} в ${appointment['time']}'),
+          const SizedBox(height: 8),
+          _buildInfoRow(Icons.directions_car, appointment['car']),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.uiOrange.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              appointment['status'],
+              style: AppTextStyles.manropeMedium14.copyWith(
+                color: AppColors.uiOrange,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompletedList() {
+    if (_completedAppointments.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.history, size: 64, color: Colors.grey[300]),
+            const SizedBox(height: 16),
+            Text(
+              'Нет оказанных услуг',
+              style: AppTextStyles.ralewaySemiBold18.copyWith(
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      itemCount: _completedAppointments.length,
+      itemBuilder: (context, index) {
+        final appointment = _completedAppointments[index];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _ExpandableServiceCard(appointment: appointment),
+        );
+      },
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: AppColors.uiDarkGray),
+        const SizedBox(width: 8),
+        Text(
+          text,
+          style: AppTextStyles.manropeMedium14.copyWith(
+            color: AppColors.uiDarkGray,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============ РАСКРЫВАЮЩАЯСЯ КАРТОЧКА УСЛУГИ ============
+class _ExpandableServiceCard extends StatefulWidget {
+  final Map<String, dynamic> appointment;
+
+  const _ExpandableServiceCard({required this.appointment});
+
+  @override
+  State<_ExpandableServiceCard> createState() => _ExpandableServiceCardState();
+}
+
+class _ExpandableServiceCardState extends State<_ExpandableServiceCard> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.uiBlack,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          // Заголовок (всегда виден)
+          InkWell(
+            onTap: () => setState(() => _isExpanded = !_isExpanded),
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.appointment['title'],
+                          style: AppTextStyles.ralewaySemiBold18.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(Icons.calendar_today, size: 14, color: Colors.white70),
+                            const SizedBox(width: 6),
+                            Text(
+                              widget.appointment['date'],
+                              style: AppTextStyles.manropeMedium14.copyWith(
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _isExpanded ? Icons.expand_less : Icons.expand_more,
+                    color: AppColors.uiOrange,
+                    size: 28,
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Детали (раскрываются)
+          if (_isExpanded) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(16),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Выполненные услуги',
+                    style: AppTextStyles.ralewaySemiBold18.copyWith(
+                      color: AppColors.uiBlack,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  
+                  // Список услуг
+                  ...List.generate(
+                    widget.appointment['services'].length,
+                    (index) {
+                      final service = widget.appointment['services'][index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: AppColors.uiOrange,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                service['name'],
+                                style: AppTextStyles.manropeMedium14.copyWith(
+                                  color: AppColors.uiBlack,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${service['price']} ₽',
+                              style: AppTextStyles.manropeMedium14.copyWith(
+                                color: AppColors.uiDarkGray,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  
+                  const SizedBox(height: 12),
+                  const Divider(),
+                  const SizedBox(height: 12),
+                  
+                  // Итого
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Итого',
+                        style: AppTextStyles.ralewaySemiBold18.copyWith(
+                          color: AppColors.uiBlack,
+                        ),
+                      ),
+                      Text(
+                        '${widget.appointment['total']} ₽',
+                        style: AppTextStyles.ralewaySemiBold18.copyWith(
+                          color: AppColors.uiOrange,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],

@@ -1,122 +1,60 @@
-import 'package:flutter/material.dart';
-import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
+// lib/widgets/tabs/services_tab.dart
 
-/// Вкладка "Услуги" - аналог ServicesFragment.kt
+import 'package:flutter/material.dart';
+import '../common/app_header.dart';
+
 class ServicesTab extends StatelessWidget {
-  const ServicesTab({super.key});
+  final VoidCallback? onBackPressed;
+  final VoidCallback? onSettingsPressed;
+  
+  const ServicesTab({super.key, this.onBackPressed, this.onSettingsPressed});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundGray,
+      backgroundColor: const Color(0xFFF5F5F5),
       body: Column(
         children: [
-          _buildHeader(),
+          // Header с кнопкой назад
+          AppHeader(
+            showBackButton: true,
+            onBackPressed: onBackPressed,
+            onSettingsPressed: onSettingsPressed,
+          ),
+          
+          // Контент
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Наши услуги',
-                    style: AppTextStyles.ralewaySemiBold24.copyWith(
-                      color: AppColors.uiBlack,
+                  const Text(
+                    'Услуги',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  _buildServicesMenu(),
+                  const SizedBox(height: 24),
+                  
+                  // Здесь ваш контент страницы услуг
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Center(
+                      child: Text('Список услуг'),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      height: 160,
-      decoration: const BoxDecoration(
-        color: AppColors.uiBlack,
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Text(
-                'Услуги',
-                style: AppTextStyles.ralewaySemiBold32.copyWith(
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildServicesMenu() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          _buildMenuItem(Icons.directions_car, 'Автосалон'),
-          _buildDivider(),
-          _buildMenuItem(Icons.cleaning_services, 'Детейлинг'),
-          _buildDivider(),
-          _buildMenuItem(Icons.build, 'Автосервис'),
-          _buildDivider(),
-          _buildMenuItem(Icons.construction, 'Кузовной ремонт'),
-          _buildDivider(),
-          _buildMenuItem(Icons.shield, 'Страхование\nавтомобилей'),
-          _buildDivider(),
-          _buildMenuItem(Icons.attach_money, 'Выкуп вашего авто'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMenuItem(IconData icon, String title) {
-    return InkWell(
-      onTap: () {},
-      child: Container(
-        height: 64,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.uiDarkGray),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                title,
-                style: AppTextStyles.ralewaySemiBold18,
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios, color: Colors.grey[400], size: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Container(
-      height: 10,
-      color: AppColors.backgroundGray,
     );
   }
 }

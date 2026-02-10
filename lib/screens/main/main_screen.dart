@@ -1,3 +1,5 @@
+// lib/screens/main/main_screen.dart
+
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/tabs/home_tab.dart';
@@ -15,20 +17,55 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _currentIndex = 4; // Начинаем с профиля (как в Android)
+  int _currentIndex = 0; // Начинаем с главной
+  
+  // Callback для программного открытия настроек ProfileTab
+  VoidCallback? _openProfileSettings;
 
-  // Список вкладок теперь создается в методе
+  // Метод для перехода на HomeTab
+  void _navigateToHome() {
+    setState(() {
+      _currentIndex = 0;
+    });
+  }
+
+  // Метод для перехода в настройки ProfileTab
+  void _navigateToProfileSettings() {
+    setState(() {
+      _currentIndex = 4; // Переключаемся на ProfileTab
+    });
+    // Открываем настройки программно
+    Future.delayed(const Duration(milliseconds: 100), () {
+      _openProfileSettings?.call();
+    });
+  }
+
+  // Список вкладок с callbacks
   List<Widget> _buildTabs() {
     return [
-      const HomeTab(),
-      const SalonTab(),
-      const ServicesTab(),
-      const SupportTab(),
+      HomeTab(onSettingsPressed: _navigateToProfileSettings),
+      SalonTab(
+        onBackPressed: _navigateToHome,
+        onSettingsPressed: _navigateToProfileSettings,
+      ),
+      ServicesTab(
+        onBackPressed: _navigateToHome,
+        onSettingsPressed: _navigateToProfileSettings,
+      ),
+      SupportTab(
+        onBackPressed: _navigateToHome,
+        onSettingsPressed: _navigateToProfileSettings,
+      ),
       ProfileTab(
+        onNavigateToHome: _navigateToHome,
         onNavigateToSupport: () {
           setState(() {
-            _currentIndex = 3; // ✅ Индекс вкладки Support
+            _currentIndex = 3; // Индекс SupportTab
           });
+        },
+        onSettingsOpened: (callback) {
+          // Сохраняем callback для программного открытия настроек
+          _openProfileSettings = callback;
         },
       ),
     ];
