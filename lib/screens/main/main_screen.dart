@@ -48,10 +48,7 @@ class _MainScreenState extends State<MainScreen> {
         onBackPressed: _navigateToHome,
         onSettingsPressed: _navigateToProfileSettings,
       ),
-      ServicesTab(
-        onBackPressed: _navigateToHome,
-        onSettingsPressed: _navigateToProfileSettings,
-      ),
+      const ServicesTab(),
       SupportTab(
         onBackPressed: _navigateToHome,
         onSettingsPressed: _navigateToProfileSettings,

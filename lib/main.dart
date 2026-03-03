@@ -1,10 +1,17 @@
+// Пример правильной инициализации в main.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
+
+// Импорты
+import 'core/api/api_client.dart';
+import 'data/api/car_wash_api_service.dart';
 import 'providers/user_provider.dart'; 
 import 'providers/cars_provider.dart';
+import 'providers/car_wash_provider.dart';
 import 'theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'screens/auth/auth_screen.dart';
@@ -34,6 +41,14 @@ class LuxAutoApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => CarsProvider()),
+        
+        // ✅ ПРАВИЛЬНАЯ ИНИЦИАЛИЗАЦИЯ CarWashProvider
+        ChangeNotifierProvider(
+          create: (_) {
+            final carWashService = CarWashApiService(ApiClient.dio);
+            return CarWashProvider(carWashService);
+          },
+        ),
       ],
       child: MaterialApp(
         title: 'Lux Auto App',
@@ -50,10 +65,8 @@ class LuxAutoApp extends StatelessWidget {
         ],
         locale: const Locale('ru', 'RU'),
         
-        // Начальный экран
         initialRoute: '/auth',
         
-        // Named routes
         routes: {
           '/auth': (context) => const AuthScreen(),
           '/home': (context) => const MainScreen(),

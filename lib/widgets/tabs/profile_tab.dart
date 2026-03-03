@@ -1010,10 +1010,10 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                const Row(
                   children: [
                     Icon(Icons.location_on, color: AppColors.uiOrange),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'Наш адрес',
@@ -1030,10 +1030,10 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
+                const Row(
                   children: [
                     Icon(Icons.access_time, color: AppColors.uiOrange),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Text(
                       'Пн-Вс: 09:00 - 21:00',
                       style: AppTextStyles.manropeMedium16,
@@ -1526,7 +1526,7 @@ class _CarFormState extends State<_CarForm> {
             _buildPhotoSection(),
             const SizedBox(height: 24),
             
-            Text('Основная информация', style: AppTextStyles.ralewaySemiBold18),
+            const Text('Основная информация', style: AppTextStyles.ralewaySemiBold18),
             const SizedBox(height: 16),
             
             _buildTextField(
@@ -1543,7 +1543,7 @@ class _CarFormState extends State<_CarForm> {
             ),
             const SizedBox(height: 24),
             
-            Text('Дополнительные данные', style: AppTextStyles.ralewaySemiBold18),
+            const Text('Дополнительные данные', style: AppTextStyles.ralewaySemiBold18),
             const SizedBox(height: 16),
             
             _buildDropdown('Марка', _selectedBrand, _brands, (v) => setState(() => _selectedBrand = v)),
@@ -1899,7 +1899,7 @@ class _DocumentFormState extends State<_DocumentForm> {
             ),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: DropdownButtonFormField<String>(
-              value: _selectedType,
+              initialValue: _selectedType,
               decoration: const InputDecoration(
                 labelText: 'Тип документа',
                 border: InputBorder.none,
@@ -2277,7 +2277,7 @@ class _ExpandableServiceCardState extends State<_ExpandableServiceCard> {
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Icon(Icons.calendar_today, size: 14, color: Colors.white70),
+                            const Icon(Icons.calendar_today, size: 14, color: Colors.white70),
                             const SizedBox(width: 6),
                             Text(
                               widget.appointment['date'],

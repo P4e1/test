@@ -6,7 +6,9 @@ class AppColors {
   static const Color uiOrange = Color(0xFFFF9348);
   static const Color uiBlack = Color(0xFF211F20);
   static const Color uiWhite = Color(0xFFF8F8F8);
-  
+  static const Color uiBlue = Color(0xFF2196F3);
+  static const Color uiGreen = Color(0xFF4CAF50);
+  static const Color uiPurple = Color(0xFF9C27B0);
   // Gray shades
   static const Color uiGray = Color(0xFF898D94);
   static const Color uiDarkGray = Color(0xFF676A71);
