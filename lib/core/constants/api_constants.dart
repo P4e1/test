@@ -1,6 +1,6 @@
 class ApiConstants {
   // Base URL
-  static const String baseUrl = 'http://151.241.228.51:23422/';
+  static const String baseUrl = 'http://109.195.179.2:23422/';
   
   // Auth Endpoints
   static const String sendCode = 'auth/send-code';

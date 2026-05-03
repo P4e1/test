@@ -45,38 +45,46 @@ class GetUserResponse {
 
   /// Получить полное имя пользователя
   String get fullName {
-    final parts = [lastName, firstName, middleName]
-        .where((part) => part != null && part.isNotEmpty)
-        .toList();
+    final parts = [
+        lastName ?? '',
+        firstName ?? '',
+        middleName ?? '',
+    ].where((part) => part.isNotEmpty).toList();
+
     return parts.isEmpty ? 'Пользователь' : parts.join(' ');
-  }
+}
 
   /// Проверка, заполнен ли профиль
   bool get isProfileComplete {
-    return firstName != null &&
-        lastName != null &&
-        birthDate != null &&
-        email != null;
+    return firstName != null && firstName!.isNotEmpty &&
+       lastName != null && lastName!.isNotEmpty &&
+       birthDate != null && birthDate!.isNotEmpty;
   }
   GetUserResponse copyWith({
-    String? phone,
-    int? id,
-    String? firstName,
-    String? lastName,
-    String? middleName,
-    String? birthDate,
-    String? email,
-    List<Car>? cars,
-  }) {
-    return GetUserResponse(
-      phone: phone ?? this.phone,
-      id: id ?? this.id,
-      firstName: firstName ?? this.firstName,
-      lastName: lastName ?? this.lastName,
-      middleName: middleName ?? this.middleName,
-      birthDate: birthDate ?? this.birthDate,
-      email: email ?? this.email,
-      cars: cars ?? this.cars,
-    );
-  }
+  String? phone,
+  int? id,
+  String? firstName,
+  String? lastName,
+  String? middleName,
+  String? birthDate,
+  String? email,
+  String? insurancePolicy,
+  String? registrationCertificate,
+  String? ownershipDocument,
+  List<Car>? cars,
+}) {
+  return GetUserResponse(
+    phone: phone ?? this.phone,
+    id: id ?? this.id,
+    firstName: firstName ?? this.firstName,
+    lastName: lastName ?? this.lastName,
+    middleName: middleName ?? this.middleName,
+    birthDate: birthDate ?? this.birthDate,
+    email: email ?? this.email,
+    insurancePolicy: insurancePolicy ?? this.insurancePolicy,
+    registrationCertificate: registrationCertificate ?? this.registrationCertificate,
+    ownershipDocument: ownershipDocument ?? this.ownershipDocument,
+    cars: cars ?? this.cars,
+  );
+}
 }

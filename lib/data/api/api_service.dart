@@ -15,54 +15,56 @@ class ApiService {
   ApiService(this._dio);
 
   // ==================== AUTH ====================
-  
+
   /// Отправка кода подтверждения на номер телефона
   Future<LoginResponse> sendCode(String phone) async {
-    final response = await _dio.post(
-      'auth/send-code',
-      queryParameters: {'phone': phone},
-    );
-    return LoginResponse.fromJson(response.data);
-  }
+  final response = await _dio.post(
+    'auth/send-code',
+    queryParameters: {'phone': phone},
+  );
+  return LoginResponse.fromJson(response.data); 
+}
 
   /// Верификация кода подтверждения
   Future<VerifyCodeResponse> verifyCode(String phone, String code) async {
-    final response = await _dio.post(
-      'auth/verify-code',
-      queryParameters: {
-        'phone': phone,
-        'code': code,
-      },
-    );
-    return VerifyCodeResponse.fromJson(response.data);
-  }
+  final response = await _dio.post(
+    'auth/verify-code',
+    queryParameters: {
+      'phone': phone,
+      'code': code,
+    },
+  );
+  return VerifyCodeResponse.fromJson(response.data);
+}
 
   // ==================== USERS ====================
-  
+
   /// Регистрация пользователя (обновление профиля)
   Future<RegisterResponse> registerUser(RegisterRequest request) async {
     final response = await _dio.patch(
       'api/v1/users/me',
       data: request.toJson(),
     );
+    
     return RegisterResponse.fromJson(response.data);
   }
+
   Future<RegisterResponse> updateUser(Map<String, dynamic> data) async {
     final response = await _dio.patch(
       'api/v1/users/me',
       data: data,
     );
-    return RegisterResponse.fromJson(response.data);
+    return RegisterResponse.fromJson(response.data); 
   }
 
   /// Получение профиля текущего пользователя
   Future<GetUserResponse> getUserProfile() async {
     final response = await _dio.get('api/v1/users/me');
-    return GetUserResponse.fromJson(response.data);
+    return GetUserResponse.fromJson(response.data['data']); // важно!
   }
 
   // ==================== CARS ====================
-  
+
   /// Создание автомобиля (минимальные поля)
   Future<CreateCarResponse> createCar(CreateCarRequest request) async {
     final response = await _dio.post(
@@ -86,12 +88,12 @@ class ApiService {
         if (search != null && search.isNotEmpty) 'search': search,
       },
     );
-    
-    // API возвращает список машин
+
+    // Если возвращается {"success":true,"data":[...]}
     final List<dynamic> data = response.data;
     return data.map((json) => Car.fromJson(json)).toList();
   }
-  
+
   /// Получить один автомобиль по ID
   Future<Car> getCar(int carId) async {
     final response = await _dio.get('api/v1/cars/$carId');
@@ -104,7 +106,7 @@ class ApiService {
       'api/v1/cars/$carId',
       data: request.toJson(),
     );
-    return Car.fromJson(response.data);
+    return Car.fromJson(response.data); 
   }
 
   /// Удаление автомобиля

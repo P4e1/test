@@ -129,31 +129,24 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _checkUserProfile() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final user = await authProvider.getUserProfile();
+  final authProvider = Provider.of<AuthProvider>(context, listen: false);
+  final user = await authProvider.getUserProfile();
 
-    if (!mounted) return;
+  if (!mounted) return;
 
-    if (user != null) {
-      // Проверяем заполненность профиля
-      if (user.firstName == null || user.firstName!.isEmpty) {
-        // Профиль не заполнен - идём на регистрацию
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const RegisterScreen()),
-        );
-      } else {
-        // Профиль заполнен - идём на главный экран
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainScreen()),
-        );
-      }
-    } else {
-      // Ошибка загрузки профиля - идём на регистрацию
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const RegisterScreen()),
-      );
-    }
+  // Используем ваш геттер (или напишите "жёсткую" проверку вручную!)
+  if (user != null && user.isProfileComplete) {
+    // Все нужные поля заполнены — основной экран
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const MainScreen()),
+    );
+  } else {
+    // Не заполнены — регистрация
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const RegisterScreen()),
+    );
   }
+}
 
   void _resetToPhoneMode() {
     setState(() {
